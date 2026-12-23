@@ -27,6 +27,9 @@
 *.akd filter=lfs diff=lfs merge=lfs -text
 *.prof filter=lfs diff=lfs merge=lfs -text
 
+# Wwise macOS debug symbol bundles (no file extension on inner DWARF binary)
+*.bundle.dSYM/** filter=lfs diff=lfs merge=lfs -text
+
 # ==============================================================================
 # 2D Art, Textures & UI Source Files
 # ==============================================================================

@@ -70,3 +70,7 @@ GeneratedSoundBanks/
 GeneratedSoundBanks.meta
 IncrementalSoundBankData.xml
 IncrementalSoundBankData.xml.meta
+
+# Wwise / macOS debug symbols
+*.dSYM/
+*.dSYM.meta
