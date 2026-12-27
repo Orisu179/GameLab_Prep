@@ -22,12 +22,25 @@ public class ThirdPersonController : MonoBehaviour
     private bool _isSprinting = false;
     public float SprintSpeed = 4.0f;
 
+    //input actions
+    public InputActionAsset InputActions;
+    private InputAction _sprintAction;
+    private InputAction _moveAction;
+    private InputAction _jumpAction;
+
     // gets rigidbody and freezes rotation so player doesnt fall over,  lock cursor in the middle of screen
+    // sets up input actions
     private void Awake()
     {
         _rb = GetComponent<Rigidbody>();
         _rb.freezeRotation = true;              
         Cursor.lockState = CursorLockMode.Locked;
+
+        // set up input actions
+        var playerMap = InputActions.FindActionMap("Player");
+        _moveAction = playerMap.FindAction("Move");
+        _sprintAction = playerMap.FindAction("Sprint");
+        _jumpAction = playerMap.FindAction("Jump");
     }
 
     // Update is called once per frame -- handles camera and jumps
@@ -40,7 +53,7 @@ public class ThirdPersonController : MonoBehaviour
     // updates at a fixed interval -- handles physics updates 
     private void FixedUpdate()
     {
-        _isSprinting = SprintCheck();
+        _isSprinting = _sprintAction.IsPressed();
         Move();
     }
 
@@ -61,16 +74,17 @@ public class ThirdPersonController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
     }
 
-    // gets player movement input from the keyboard (uses WASD)
+    // gets player movement input from input actions
     Vector3 GetMoveInput()
     {
-        var kb = Keyboard.current;
 
         float x = 0f, z = 0f;
-        if (kb.wKey.isPressed) z += 1f;
-        if (kb.sKey.isPressed) z -= 1f;
-        if (kb.dKey.isPressed) x += 1f; 
-        if (kb.aKey.isPressed) x -= 1f;
+        Vector2 moveInput = _moveAction.ReadValue<Vector2>();
+        if (moveInput.x > 0f) x += 1f;  // right/d button
+        if (moveInput.x < 0f) x -= 1f;  // left/a button
+        if (moveInput.y > 0) z += 1f;   // up/w button
+        if (moveInput.y < 0) z -= 1f;   // down/s button
+        
         return new Vector3(x, 0f, z).normalized;
 
     }
@@ -78,7 +92,7 @@ public class ThirdPersonController : MonoBehaviour
     // handles jump -- checks the player is grounded
     void Jump()
     {
-        if (Keyboard.current.spaceKey.wasPressedThisFrame && IsGrounded())
+        if (_jumpAction.WasPressedThisFrame() && IsGrounded())
             _rb.AddForce(Vector3.up * JumpForce, ForceMode.Impulse);
     }
 
@@ -87,13 +101,6 @@ public class ThirdPersonController : MonoBehaviour
     bool IsGrounded()
     {
         return Physics.Raycast(transform.position, Vector3.down, 1.1f);
-    }
-
-    // checks if sprint keyboard button (shift) is pressed, returns true if it is
-    bool SprintCheck()
-    {
-        var kb = Keyboard.current;
-        return (kb.shiftKey.isPressed);
     }
 
     // handles the position and rotation of the camera 
@@ -106,7 +113,7 @@ public class ThirdPersonController : MonoBehaviour
         Cam.rotation = camRotation;
     }
 
-    // moves the player by calling GetMoveInput() and updating velocity
+    // moves the player by calling GetMoveInput() and updating velocity -- checks for sprinting
     void Move()
     {
         Vector3 input = GetMoveInput();
@@ -115,7 +122,8 @@ public class ThirdPersonController : MonoBehaviour
         Vector3 velocity = moveDir * MoveSpeed;
         velocity.y = _rb.linearVelocity.y;
 
-        if (_isSprinting)
+        // multiply by sprinting speed if sprint key is pressed -- can only sprint if grounded
+        if (_isSprinting && IsGrounded())
         {
             velocity.x = velocity.x * SprintSpeed;
             velocity.z = velocity.z * SprintSpeed;
