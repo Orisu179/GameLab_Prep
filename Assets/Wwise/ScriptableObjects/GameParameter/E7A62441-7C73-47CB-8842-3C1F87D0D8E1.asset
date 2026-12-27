@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d7b04b20f7ac97409aef95db1a9de7e, type: 3}
+  m_Name: E7A62441-7C73-47CB-8842-3C1F87D0D8E1
+  m_EditorClassIdentifier: AK.Wwise.Unity.API.WwiseTypes::WwiseRtpcReference
+  objectName: Master_Volume
+  id: 4179668880
+  guid: E7A62441-7C73-47CB-8842-3C1F87D0D8E1

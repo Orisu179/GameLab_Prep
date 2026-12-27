@@ -332,6 +332,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0fc5c99edecdb544815f5ffe2daaeed, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  masterVolume:
+    rtpc:
+      idInternal: 0
+      valueGuidInternal: 
+      WwiseObjectReference: {fileID: 11400000, guid: da4e10af3fefe1543881c2f83bd7d304, type: 2}
+    volume: 100
+  musicVolume:
+    rtpc:
+      idInternal: 0
+      valueGuidInternal: 
+      WwiseObjectReference: {fileID: 11400000, guid: 4323b660d93d0a54789b72fed1536fbc, type: 2}
+    volume: 100
+  sfxVolume:
+    rtpc:
+      idInternal: 0
+      valueGuidInternal: 
+      WwiseObjectReference: {fileID: 11400000, guid: 122eb5f35a90dea4486453bfe78c2022, type: 2}
+    volume: 100
+  pauseAll:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 11400000, guid: ce3f6ea036ccc6142a09cdba258cdfb5, type: 2}
+  resumeAll:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 11400000, guid: e1781ac0add307e47aa8f5aa31aea01f, type: 2}
 --- !u!4 &1629338427
 Transform:
   m_ObjectHideFlags: 0
