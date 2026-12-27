@@ -1,10 +1,13 @@
-using UnityEngine;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DeveloperConsole.Commands;
 //https://www.youtube.com/watch?v=usShGWFLvUk
 namespace DeveloperConsole
 {
     public class DeveloperConsole
     {
-        private readonly string prefx;
+        private readonly string prefix;
         private readonly IEnumerable<IConsoleCommand> commands;
         //prefix for your command like /
         public DeveloperConsole(string prefix, IEnumerable<IConsoleCommand> commands)
