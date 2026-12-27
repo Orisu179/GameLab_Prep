@@ -587,7 +587,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 695ec27e6d1f3e143b7384d5f323b197, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThirdPersonController
-  Cam: {fileID: 0}
+  Cam: {fileID: 754405511}
   MoveSpeed: 6
   JumpForce: 7
   MouseSensitivity: 0.12
