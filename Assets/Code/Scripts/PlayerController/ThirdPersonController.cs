@@ -18,6 +18,10 @@ public class ThirdPersonController : MonoBehaviour
     private float _yaw;
     private float _pitch;
 
+    // sprinting stuff
+    private bool _isSprinting = false;
+    public float SprintSpeed = 4.0f;
+
     // gets rigidbody and freezes rotation so player doesnt fall over,  lock cursor in the middle of screen
     private void Awake()
     {
@@ -36,6 +40,7 @@ public class ThirdPersonController : MonoBehaviour
     // updates at a fixed interval -- handles physics updates 
     private void FixedUpdate()
     {
+        _isSprinting = SprintCheck();
         Move();
     }
 
@@ -56,7 +61,7 @@ public class ThirdPersonController : MonoBehaviour
         transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
     }
 
-    // gets player movement input from the keyboard 
+    // gets player movement input from the keyboard (uses WASD)
     Vector3 GetMoveInput()
     {
         var kb = Keyboard.current;
@@ -84,6 +89,13 @@ public class ThirdPersonController : MonoBehaviour
         return Physics.Raycast(transform.position, Vector3.down, 1.1f);
     }
 
+    // checks if sprint keyboard button (shift) is pressed, returns true if it is
+    bool SprintCheck()
+    {
+        var kb = Keyboard.current;
+        return (kb.shiftKey.isPressed);
+    }
+
     // handles the position and rotation of the camera 
     void PositionCamera()
     {
@@ -102,6 +114,12 @@ public class ThirdPersonController : MonoBehaviour
 
         Vector3 velocity = moveDir * MoveSpeed;
         velocity.y = _rb.linearVelocity.y;
+
+        if (_isSprinting)
+        {
+            velocity.x = velocity.x * SprintSpeed;
+            velocity.z = velocity.z * SprintSpeed;
+        }
         _rb.linearVelocity = velocity;
     }
 }
