@@ -27,16 +27,24 @@ jobs:
         run: |
           set -euo pipefail
 
+          if [ -z "${NOTION_TOKEN:-}" ] || [ -z "${NOTION_DATA_SOURCE_ID:-}" ]; then
+            echo "Error: NOTION_TOKEN or NOTION_DATA_SOURCE_ID secret is not set."
+            exit 1
+          fi
+
           COMBINED_TEXT="${PR_TITLE}"$'\n'"${PR_BODY}"
           TASK_IDS=$(printf '%s' "$COMBINED_TEXT" \
-            | grep -oE "${TASK_PREFIX}[0-9]+" \
-            | sed "s/${TASK_PREFIX}//" \
-            | sort -u || true)
+            | sed -E 's#https?://[^[:space:])>]+##g' \
+            | grep -oP '(?<![A-Za-z0-9])'"${TASK_PREFIX}"'[0-9]+(?![A-Za-z0-9])' \
+            | sed -E 's/^'"${TASK_PREFIX}"'0*([0-9]+)$/\1/' \
+            | sort -nu || true)
 
           if [ -z "$TASK_IDS" ]; then
             echo "No ${TASK_PREFIX}<number> references found in PR title or body. Skipping."
             exit 0
           fi
+
+          echo "Found task IDs: $(printf '%s' "$TASK_IDS" | tr '\n' ' ')"
 
           for TASK_NUM in $TASK_IDS; do
             echo "Looking up ${TASK_PREFIX}${TASK_NUM} in Notion..."
