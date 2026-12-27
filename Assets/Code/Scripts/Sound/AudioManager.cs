@@ -1,6 +1,7 @@
 using System;
 using AK.Wwise;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 [Serializable]
 public class RtpcVolume
@@ -13,8 +14,8 @@ public class RtpcVolume
         get => volume;
         set
         {
-            this.volume = Mathf.Clamp(value, 0f, 100f);
-            rtpc.SetGlobalValue(this.volume);
+            volume = Mathf.Clamp(value, 0f, 100f);
+            rtpc.SetGlobalValue(volume);
         }
     }
 
@@ -31,6 +32,8 @@ public class AudioManager : MonoBehaviour
 
     [SerializeField] private AK.Wwise.Event pauseAll;
     [SerializeField] private AK.Wwise.Event resumeAll;
+    [SerializeField] private AK.Wwise.Event playSong;
+    [SerializeField] private AK.Wwise.Event stopSong;
 
     public static AudioManager Instance { get; private set; }
 
@@ -52,6 +55,30 @@ public class AudioManager : MonoBehaviour
         masterVolume.Value = PlayerPrefs.GetFloat("MasterVolume", 100);
         musicVolume.Value = PlayerPrefs.GetFloat("MusicVolume", 100);
         sfxVolume.Value = PlayerPrefs.GetFloat("SFXVolume", 100);
+    }
+
+
+    private void Update()
+    {
+        if (Keyboard.current == null)
+        {
+            return;
+        }
+        if (Keyboard.current.pKey.wasPressedThisFrame)
+        {
+            PlayOneShot2D(playSong);
+        }
+        else if(Keyboard.current.oKey.wasPressedThisFrame)
+        {
+            PlayOneShot2D(stopSong);
+        } else if (Keyboard.current.lKey.wasPressedThisFrame)
+        {
+            PlayOneShot2D(pauseAll);
+        }
+        else if (Keyboard.current.kKey.wasPressedThisFrame)
+        {
+            PlayOneShot2D(resumeAll);
+        }
     }
 
     public void PlayOneShot2D(AK.Wwise.Event wwiseEvent)

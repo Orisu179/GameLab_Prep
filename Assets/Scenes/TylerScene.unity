@@ -358,6 +358,14 @@ MonoBehaviour:
     idInternal: 0
     valueGuidInternal: 
     WwiseObjectReference: {fileID: 11400000, guid: e1781ac0add307e47aa8f5aa31aea01f, type: 2}
+  playSong:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 11400000, guid: ac6abeb8a2fa8fe44a7d6daacd580717, type: 2}
+  stopSong:
+    idInternal: 0
+    valueGuidInternal: 
+    WwiseObjectReference: {fileID: 11400000, guid: 0016a2ef0915e9048b55aca09bcc631a, type: 2}
 --- !u!4 &1629338427
 Transform:
   m_ObjectHideFlags: 0
