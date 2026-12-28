@@ -1,0 +1,119 @@
+name: Update Notion Task on PR Merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+jobs:
+  update-notion-task:
+    # Only run when the PR was actually merged (not just closed without merging)
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Extract Task ID and update Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
+          TASK_PREFIX: "TASK-"
+          ID_PROPERTY_NAME: "ID"
+          STATUS_PROPERTY_NAME: "Status"
+          FROM_STATUS_NAME: "In progress"
+          TO_STATUS_NAME: "QA/Testing"
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${NOTION_TOKEN:-}" ] || [ -z "${NOTION_DATA_SOURCE_ID:-}" ]; then
+            echo "Error: NOTION_TOKEN or NOTION_DATA_SOURCE_ID secret is not set."
+            exit 1
+          fi
+
+          COMBINED_TEXT="${PR_TITLE}"$'\n'"${PR_BODY}"
+          TASK_IDS=$(printf '%s' "$COMBINED_TEXT" \
+            | sed -E 's#https?://[^[:space:])>]+##g' \
+            | grep -oP '(?<![A-Za-z0-9])'"${TASK_PREFIX}"'[0-9]+(?![A-Za-z0-9])' \
+            | sed -E 's/^'"${TASK_PREFIX}"'0*([0-9]+)$/\1/' \
+            | sort -nu || true)
+
+          if [ -z "$TASK_IDS" ]; then
+            echo "No ${TASK_PREFIX}<number> references found in PR title or body. Skipping."
+            exit 0
+          fi
+
+          echo "Found task IDs: $(printf '%s' "$TASK_IDS" | tr '\n' ' ')"
+
+          for TASK_NUM in $TASK_IDS; do
+            echo "Looking up ${TASK_PREFIX}${TASK_NUM} in Notion..."
+
+            QUERY_PAYLOAD=$(jq -n \
+              --arg prop "$ID_PROPERTY_NAME" \
+              --argjson num "$TASK_NUM" \
+              '{
+                filter: {
+                  property: $prop,
+                  unique_id: {
+                    equals: $num
+                  }
+                }
+              }')
+
+            QUERY_HTTP=$(curl -sS -o /tmp/notion_query.json -w "%{http_code}" \
+              -X POST "https://api.notion.com/v1/data_sources/${NOTION_DATA_SOURCE_ID}/query" \
+              -H "Authorization: Bearer ${NOTION_TOKEN}" \
+              -H "Notion-Version: 2025-09-03" \
+              -H "Content-Type: application/json" \
+              -d "$QUERY_PAYLOAD")
+
+            if [ "$QUERY_HTTP" -lt 200 ] || [ "$QUERY_HTTP" -ge 300 ]; then
+              echo "Error querying Notion data source (HTTP ${QUERY_HTTP}):"
+              cat /tmp/notion_query.json
+              exit 1
+            fi
+
+            PAGE_ID=$(jq -r '.results[0].id // empty' /tmp/notion_query.json)
+
+            if [ -z "$PAGE_ID" ]; then
+              echo "Warning: No Notion task found for ${TASK_PREFIX}${TASK_NUM}."
+              continue
+            fi
+
+            CURRENT_STATUS=$(jq -r --arg prop "$STATUS_PROPERTY_NAME" \
+              '.results[0].properties[$prop].status.name // empty' /tmp/notion_query.json)
+
+            if [ "$CURRENT_STATUS" != "$FROM_STATUS_NAME" ]; then
+              echo "Skipping ${TASK_PREFIX}${TASK_NUM}: current status is '${CURRENT_STATUS}' (expected '${FROM_STATUS_NAME}')."
+              continue
+            fi
+
+            UPDATE_PAYLOAD=$(jq -n \
+              --arg prop "$STATUS_PROPERTY_NAME" \
+              --arg status "$TO_STATUS_NAME" \
+              '{
+                properties: {
+                  ($prop): {
+                    status: {
+                      name: $status
+                    }
+                  }
+                }
+              }')
+
+            UPDATE_HTTP=$(curl -sS -o /tmp/notion_update.json -w "%{http_code}" \
+              -X PATCH "https://api.notion.com/v1/pages/${PAGE_ID}" \
+              -H "Authorization: Bearer ${NOTION_TOKEN}" \
+              -H "Notion-Version: 2025-09-03" \
+              -H "Content-Type: application/json" \
+              -d "$UPDATE_PAYLOAD")
+
+            if [ "$UPDATE_HTTP" -ge 200 ] && [ "$UPDATE_HTTP" -lt 300 ]; then
+              echo "Moved ${TASK_PREFIX}${TASK_NUM} (page ${PAGE_ID}) from '${FROM_STATUS_NAME}' to '${TO_STATUS_NAME}'."
+            else
+              echo "Error updating ${TASK_PREFIX}${TASK_NUM} (HTTP ${UPDATE_HTTP}):"
+              cat /tmp/notion_update.json
+              exit 1
+            fi
+          done
