@@ -1,12 +1,11 @@
 using UnityEngine;
-//https://www.youtube.com/watch?v=usShGWFLvUk
+
 namespace DeveloperConsole.Commands
 {
-    public abstract class ConsoleCommand: ScriptableObject, IConsoleCommand
+    public abstract class ConsoleCommand : ScriptableObject, IConsoleCommand
     {
         [SerializeField] private string commandWord = string.Empty;
         public string CommandWord => commandWord;
-        //child class will do the command logic
-        public abstract bool Process(string[] args);
+        public abstract CommandResult Process(string[] args, CommandContext context);
     }
 }
