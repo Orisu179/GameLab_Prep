@@ -30,4 +30,4 @@
 - [ ] Code follows the team's naming conventions.
 - [ ] Functions and methods are documented.
 - [ ] Feature README has been added or updated.
-- [ ] Containted Notion ticket number in the title
+- [ ] Contains Notion task number in the title in the form of [TASK-#]
