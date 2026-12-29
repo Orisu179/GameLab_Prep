@@ -28,6 +28,12 @@ public class ThirdPersonController : MonoBehaviour
     private InputAction _moveAction;
     private InputAction _jumpAction;
 
+    // screen shake 
+    private InputAction _shakeAction;
+    [SerializeField] private CamShake _camShake;
+
+
+
     private void OnEnable()
     {
         InputActions.FindActionMap("Player").Enable();
@@ -51,12 +57,14 @@ public class ThirdPersonController : MonoBehaviour
         _moveAction = playerMap.FindAction("Move");
         _sprintAction = playerMap.FindAction("Sprint");
         _jumpAction = playerMap.FindAction("Jump");
+        _shakeAction = playerMap.FindAction("Shake");
     }
 
     // Update is called once per frame -- handles camera and jumps
     void Update()
     {
         Jump();
+        Shake();
     }
 
     // updates at a fixed interval -- handles physics updates 
@@ -121,4 +129,14 @@ public class ThirdPersonController : MonoBehaviour
 
         }
      }
+
+    // calls camera shake when the shake action is performed (pressing T)
+    void Shake()
+    {
+        if (_shakeAction.WasPressedThisFrame())
+        {
+            _camShake.TriggerScreenShake();
+        }
+
+    }
 }
