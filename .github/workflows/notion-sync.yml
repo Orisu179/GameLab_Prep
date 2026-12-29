@@ -11,17 +11,19 @@ jobs:
     # Only run when the PR was actually merged (not just closed without merging)
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    env:
+      FROM_STATUS_NAME: "In progress"
+      TO_STATUS_NAME: "QA/Testing"
 
     steps:
       - name: Extract Task ID and update Notion
+        id: notion-sync
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATA_SOURCE_ID: ${{ secrets.NOTION_DATA_SOURCE_ID }}
           TASK_PREFIX: "TASK-"
           ID_PROPERTY_NAME: "ID"
           STATUS_PROPERTY_NAME: "Status"
-          FROM_STATUS_NAME: "In progress"
-          TO_STATUS_NAME: "QA/Testing"
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
@@ -45,6 +47,7 @@ jobs:
           fi
 
           echo "Found task IDs: $(printf '%s' "$TASK_IDS" | tr '\n' ' ')"
+          : > /tmp/updated_tasks.jsonl
 
           for TASK_NUM in $TASK_IDS; do
             echo "Looking up ${TASK_PREFIX}${TASK_NUM} in Notion..."
@@ -111,9 +114,106 @@ jobs:
 
             if [ "$UPDATE_HTTP" -ge 200 ] && [ "$UPDATE_HTTP" -lt 300 ]; then
               echo "Moved ${TASK_PREFIX}${TASK_NUM} (page ${PAGE_ID}) from '${FROM_STATUS_NAME}' to '${TO_STATUS_NAME}'."
+              TASK_TITLE=$(jq -r '[(.properties // {})[] | select(.type == "title") | (.title // [])[] | .plain_text] | join("")' /tmp/notion_update.json)
+              TASK_URL=$(jq -r '.url // empty' /tmp/notion_update.json)
+              jq -cn \
+                --arg id "${TASK_PREFIX}${TASK_NUM}" \
+                --arg title "$TASK_TITLE" \
+                --arg url "$TASK_URL" \
+                '{id: $id, title: $title, url: $url}' >> /tmp/updated_tasks.jsonl
             else
               echo "Error updating ${TASK_PREFIX}${TASK_NUM} (HTTP ${UPDATE_HTTP}):"
               cat /tmp/notion_update.json
               exit 1
             fi
           done
+
+          if [ -s /tmp/updated_tasks.jsonl ]; then
+            echo "has_updates=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notify Discord
+        if: steps.notion-sync.outputs.has_updates == 'true'
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "Error: DISCORD_WEBHOOK_URL secret is not set."
+            exit 1
+          fi
+
+          TASK_COUNT=$(wc -l < /tmp/updated_tasks.jsonl | tr -d ' ')
+          if [ "$TASK_COUNT" -eq 1 ]; then
+            EMBED_TITLE="Task moved to ${TO_STATUS_NAME}"
+          else
+            EMBED_TITLE="${TASK_COUNT} tasks moved to ${TO_STATUS_NAME}"
+          fi
+
+          TASKS_LIST=$(jq -sr '
+            map(
+              (if (.url // "") != "" then "**[\(.id)](\(.url))**" else "**\(.id)**" end)
+              + (if (.title // "") != "" then " — \(.title)" else "" end)
+            ) | map("- " + .) | join("\n")
+          ' /tmp/updated_tasks.jsonl)
+
+          MERGER="${PR_MERGED_BY:-$PR_AUTHOR}"
+          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          DISCORD_PAYLOAD=$(jq -n \
+            --arg title "$EMBED_TITLE" \
+            --arg desc "$TASKS_LIST" \
+            --arg pr_num "$PR_NUMBER" \
+            --arg pr_title "$PR_TITLE" \
+            --arg pr_url "$PR_URL" \
+            --arg from_status "$FROM_STATUS_NAME" \
+            --arg to_status "$TO_STATUS_NAME" \
+            --arg merger "$MERGER" \
+            --arg timestamp "$TIMESTAMP" \
+            '{
+              embeds: [
+                {
+                  title: $title,
+                  description: ($desc | .[0:4000]),
+                  color: 3066993,
+                  fields: [
+                    {
+                      name: "Pull Request",
+                      value: ("[PR #\($pr_num)](\($pr_url)) — \($pr_title[0:200])"),
+                      inline: false
+                    },
+                    {
+                      name: "Status",
+                      value: "`\($from_status)` → `\($to_status)`",
+                      inline: true
+                    },
+                    {
+                      name: "Merged by",
+                      value: $merger,
+                      inline: true
+                    }
+                  ],
+                  timestamp: $timestamp
+                }
+              ]
+            }')
+
+          DISCORD_HTTP=$(curl -sS -o /tmp/discord_response.txt -w "%{http_code}" \
+            -X POST "${DISCORD_WEBHOOK_URL}" \
+            -H "Content-Type: application/json" \
+            -d "$DISCORD_PAYLOAD")
+
+          if [ "$DISCORD_HTTP" -lt 200 ] || [ "$DISCORD_HTTP" -ge 300 ]; then
+            echo "Error sending Discord notification (HTTP ${DISCORD_HTTP}):"
+            cat /tmp/discord_response.txt
+            exit 1
+          fi
+
+          echo "Sent Discord notification for ${TASK_COUNT} updated task(s)."
