@@ -10,9 +10,9 @@ public class ThirdPersonController : MonoBehaviour
     public float MoveSpeed = 6f;
     public float JumpForce = 7f;
 
-    public float MouseSensitivity = 0.12f;
-    public float CameraDistance = 5f;
-    public float CameraHeight = 1.6f;
+    // rotation direction variables
+    private float _playerRotateDampening = 0.1f;
+    private float _turnSmoothingVelocity;
 
     private Rigidbody _rb;
     private float _yaw;
@@ -27,6 +27,16 @@ public class ThirdPersonController : MonoBehaviour
     private InputAction _sprintAction;
     private InputAction _moveAction;
     private InputAction _jumpAction;
+
+    private void OnEnable()
+    {
+        InputActions.FindActionMap("Player").Enable();
+    }
+
+    private void OnDisable()
+    {
+        InputActions.FindActionMap("Player").Disable();
+    }
 
     // gets rigidbody and freezes rotation so player doesnt fall over,  lock cursor in the middle of screen
     // sets up input actions
@@ -46,7 +56,6 @@ public class ThirdPersonController : MonoBehaviour
     // Update is called once per frame -- handles camera and jumps
     void Update()
     {
-        Look();
         Jump();
     }
 
@@ -55,23 +64,6 @@ public class ThirdPersonController : MonoBehaviour
     {
         _isSprinting = _sprintAction.IsPressed();
         Move();
-    }
-
-    // updates after other updates -- handles the camera position
-    private void LateUpdate()
-    {
-        PositionCamera();
-    }
-
-    // handles the looking of the camera with the movement of the mouse
-    void Look()
-    {
-        Vector2 mouseDelta = Mouse.current.delta.ReadValue();
-        _yaw += mouseDelta.x * MouseSensitivity;
-        _pitch -= mouseDelta.y * MouseSensitivity;
-        _pitch = Mathf.Clamp(_pitch, -40f, 70f);   // range you can look up or down
-
-        transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
     }
 
     // gets player movement input from input actions
@@ -103,31 +95,30 @@ public class ThirdPersonController : MonoBehaviour
         return Physics.Raycast(transform.position, Vector3.down, 1.1f);
     }
 
-    // handles the position and rotation of the camera 
-    void PositionCamera()
-    {
-        Quaternion camRotation = Quaternion.Euler(_pitch, _yaw, 0f);
-        Vector3 focusPoint = transform.position + Vector3.up * CameraHeight;
-
-        Cam.position = focusPoint - camRotation * Vector3.forward * CameraDistance;
-        Cam.rotation = camRotation;
-    }
-
-    // moves the player by calling GetMoveInput() and updating velocity -- checks for sprinting
     void Move()
     {
         Vector3 input = GetMoveInput();
-        Vector3 moveDir = transform.forward * input.z + transform.right * input.x;
+        // handle rotation -- check if any movement input
+        if (input.magnitude >= 0.1f) { 
+        
+            float targetAngle = Mathf.Atan2(input.x, input.z) * Mathf.Rad2Deg + Cam.eulerAngles.y;
+            float smoothTargetAngle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle, ref _turnSmoothingVelocity, _playerRotateDampening);
 
-        Vector3 velocity = moveDir * MoveSpeed;
-        velocity.y = _rb.linearVelocity.y;
+            transform.rotation = Quaternion.Euler(0f, smoothTargetAngle, 0f);
 
-        // multiply by sprinting speed if sprint key is pressed -- can only sprint if grounded
-        if (_isSprinting && IsGrounded())
-        {
-            velocity.x = velocity.x * SprintSpeed;
-            velocity.z = velocity.z * SprintSpeed;
+            Vector3 moveDir = Quaternion.Euler(0f, targetAngle, 0f) * Vector3.forward;
+
+            Vector3 velocity = moveDir * MoveSpeed;
+            velocity.y = _rb.linearVelocity.y;
+
+            // multiply by sprinting speed if sprint key is pressed -- can only sprint if grounded
+            if (_isSprinting && IsGrounded())
+            {
+                   velocity.x = velocity.x * SprintSpeed;
+                velocity.z = velocity.z * SprintSpeed;
+            }
+            _rb.linearVelocity = velocity;
+
         }
-        _rb.linearVelocity = velocity;
-    }
+     }
 }
