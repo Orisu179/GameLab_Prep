@@ -15,10 +15,8 @@ public class ThirdPersonController : MonoBehaviour
     private float _turnSmoothingVelocity;
 
     private Rigidbody _rb;
-    private float _yaw;
-    private float _pitch;
-
-    // sprinting stuff
+ 
+    // sprinting 
     private bool _isSprinting = false;
     public float SprintSpeed = 4.0f;
 
@@ -27,12 +25,15 @@ public class ThirdPersonController : MonoBehaviour
     private InputAction _sprintAction;
     private InputAction _moveAction;
     private InputAction _jumpAction;
+    private InputAction _cameraSwitchAction;
 
     // screen shake 
     private InputAction _shakeAction;
     [SerializeField] private CamShake _camShake;
 
-
+    // double jump
+    private bool _doubleJump = false;
+    public float DoubleJumpForce = 6f;
 
     private void OnEnable()
     {
@@ -44,12 +45,12 @@ public class ThirdPersonController : MonoBehaviour
         InputActions.FindActionMap("Player").Disable();
     }
 
-    // gets rigidbody and freezes rotation so player doesnt fall over,  lock cursor in the middle of screen
+    // gets rigidbody,  lock cursor in the middle of screen
     // sets up input actions
     private void Awake()
     {
         _rb = GetComponent<Rigidbody>();
-        _rb.freezeRotation = true;              
+        _rb.freezeRotation = true;                  // so the player doesnt fall over          
         Cursor.lockState = CursorLockMode.Locked;
 
         // set up input actions
@@ -58,6 +59,7 @@ public class ThirdPersonController : MonoBehaviour
         _sprintAction = playerMap.FindAction("Sprint");
         _jumpAction = playerMap.FindAction("Jump");
         _shakeAction = playerMap.FindAction("Shake");
+        _cameraSwitchAction = playerMap.FindAction("Toggle");
     }
 
     // Update is called once per frame -- handles camera and jumps
@@ -89,11 +91,23 @@ public class ThirdPersonController : MonoBehaviour
 
     }
 
-    // handles jump -- checks the player is grounded
+    // handles jump and double -- checks the player is grounded or can double jump
     void Jump()
     {
-        if (_jumpAction.WasPressedThisFrame() && IsGrounded())
-            _rb.AddForce(Vector3.up * JumpForce, ForceMode.Impulse);
+        if (_jumpAction.WasPressedThisFrame())
+        {
+            if (IsGrounded())
+            {
+
+                _rb.AddForce(Vector3.up * JumpForce, ForceMode.Impulse);
+                _doubleJump = true;
+            }
+            else if (_doubleJump)
+            {
+                _rb.AddForce(Vector3.up * DoubleJumpForce, ForceMode.Impulse);
+                _doubleJump = false;
+            }
+        }
     }
 
     // returns true or false depending on if the player is grounded,
