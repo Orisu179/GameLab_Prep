@@ -2,6 +2,7 @@ using System;
 using AK.Wwise;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [Serializable]
 public class RtpcVolume
@@ -26,14 +27,13 @@ public class RtpcVolume
 public class AudioManager : MonoBehaviour
 {
     // singleton for the root audio manager
+    [Header("Global Volume RTPCs")]
     public RtpcVolume masterVolume = new();
     public RtpcVolume musicVolume = new();
     public RtpcVolume sfxVolume = new();
 
-    [SerializeField] private AK.Wwise.Event pauseAll;
-    [SerializeField] private AK.Wwise.Event resumeAll;
-    [SerializeField] private AK.Wwise.Event playSong;
-    [SerializeField] private AK.Wwise.Event stopSong;
+    [SerializeField] private WwiseEventSO pauseAll;
+    [SerializeField] private WwiseEventSO resumeAll;
 
     public static AudioManager Instance { get; private set; }
 
@@ -57,44 +57,16 @@ public class AudioManager : MonoBehaviour
         sfxVolume.Value = PlayerPrefs.GetFloat("SFXVolume", 100);
     }
 
-
     private void Update()
     {
-        if (Keyboard.current == null)
+        if (Keyboard.current.lKey.wasPressedThisFrame)
         {
-            return;
-        }
-        if (Keyboard.current.pKey.wasPressedThisFrame)
-        {
-            PlayOneShot2D(playSong);
-        }
-        else if(Keyboard.current.oKey.wasPressedThisFrame)
-        {
-            PlayOneShot2D(stopSong);
-        } else if (Keyboard.current.lKey.wasPressedThisFrame)
-        {
-            PlayOneShot2D(pauseAll);
+            pauseAll.Post(gameObject);
         }
         else if (Keyboard.current.kKey.wasPressedThisFrame)
         {
-            PlayOneShot2D(resumeAll);
+            resumeAll.Post(gameObject);
         }
-    }
-
-    public void PlayOneShot2D(AK.Wwise.Event wwiseEvent)
-    {
-        wwiseEvent.Post(gameObject);
-    }
-
-    public static void PlayOneShot3D(AK.Wwise.Event wwiseEvent, GameObject playObject)
-    {
-        wwiseEvent.Post(playObject);
-        // PlayAtPosition(wwiseEvent, playObject.transform.position);
-    }
-
-    public static void PlayAtPosition(AK.Wwise.Event wwiseEvent, Vector3 pos)
-    {
-
     }
 
     public void SetGamePause(bool pause)
@@ -108,4 +80,18 @@ public class AudioManager : MonoBehaviour
             resumeAll.Post(gameObject);
         }
     }
+
+    public uint PlayOneShotAtPosition(AK.Wwise.Event wwiseEvent, Vector3 position)
+    {
+        // change this shit later with pooling
+        AkGameObj emitter = new();
+        
+        emitter.transform.SetPositionAndRotation(position, Quaternion.identity);
+        // so that the first frame doesn't play at prev location
+        AkUnitySoundEngine.SetObjectPosition(emitter.gameObject, emitter.transform);
+
+        uint playId = wwiseEvent.Post(emitter.gameObject);
+        return playId;
+    }
+
 }

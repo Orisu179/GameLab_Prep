@@ -15,4 +15,4 @@ MonoBehaviour:
   objectName: StopMusic
   id: 1917263390
   guid: 6EA45735-2724-439E-82EA-1B2789869368
-  IsInUserDefinedSoundBank: 0
+  IsInUserDefinedSoundBank: 1
