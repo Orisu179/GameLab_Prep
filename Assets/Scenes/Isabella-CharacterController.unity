@@ -313,8 +313,8 @@ MonoBehaviour:
     Enabled: 0
     DefaultMode: 2
   DefaultBlend:
-    Style: 1
-    Time: 2
+    Style: 0
+    Time: 0.2
     CustomCurve:
       serializedVersion: 2
       m_Curve: []
@@ -838,6 +838,8 @@ MonoBehaviour:
   InputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _camShake: {fileID: 1457403732}
   DoubleJumpForce: 6
+  FirstPersonCamera: {fileID: 1149643478}
+  ThirdPersonCamera: {fileID: 2017467436}
 --- !u!54 &1457403731
 Rigidbody:
   m_ObjectHideFlags: 0

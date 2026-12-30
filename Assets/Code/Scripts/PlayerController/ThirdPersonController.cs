@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Cinemachine;
 
 [RequireComponent(typeof(Rigidbody))]  // automatically adds rigid body to player
 
@@ -35,6 +36,11 @@ public class ThirdPersonController : MonoBehaviour
     private bool _doubleJump = false;
     public float DoubleJumpForce = 6f;
 
+    // cameras
+    [SerializeField] public CinemachineCamera FirstPersonCamera;
+    [SerializeField] public CinemachineCamera ThirdPersonCamera;
+    private bool _isThirdPersonActive = true;
+
     private void OnEnable()
     {
         InputActions.FindActionMap("Player").Enable();
@@ -59,7 +65,7 @@ public class ThirdPersonController : MonoBehaviour
         _sprintAction = playerMap.FindAction("Sprint");
         _jumpAction = playerMap.FindAction("Jump");
         _shakeAction = playerMap.FindAction("Shake");
-        _cameraSwitchAction = playerMap.FindAction("Toggle");
+        _cameraSwitchAction = playerMap.FindAction("ToggleCamera");
     }
 
     // Update is called once per frame -- handles camera and jumps
@@ -67,6 +73,7 @@ public class ThirdPersonController : MonoBehaviour
     {
         Jump();
         Shake();
+        SwitchCameras();
     }
 
     // updates at a fixed interval -- handles physics updates 
@@ -152,5 +159,23 @@ public class ThirdPersonController : MonoBehaviour
             _camShake.TriggerScreenShake();
         }
 
+    }
+
+    // checks which camera is currently enabled and switches to the other (between first and third pov)
+    void SwitchCameras()
+    {
+        if (_cameraSwitchAction.WasPressedThisFrame())
+        {
+            // if current first person camera switch to third
+            //if (CinemachineCore.IsLive(FirstPersonCamera))
+            //{
+            //    FirstPersonCamera.
+            //}
+
+            _isThirdPersonActive = !_isThirdPersonActive;
+            FirstPersonCamera.gameObject.SetActive(_isThirdPersonActive);
+            ThirdPersonCamera.gameObject.SetActive(!_isThirdPersonActive);
+
+        }
     }
 }
