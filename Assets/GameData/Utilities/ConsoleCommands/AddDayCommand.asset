@@ -9,7 +9,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 88707beed16241249e1d254cd97e5cac, type: 3}
+  m_Script: {fileID: 11500000, guid: a3027702894cb4b4aba1bdb14c023762, type: 3}
   m_Name: AddDayCommand
-  m_EditorClassIdentifier: Assembly-CSharp::DeveloperConsole.Commands.AddDayCommand
+  m_EditorClassIdentifier: Assembly-CSharp::DeveloperConsole.CommandDefinition
   commandWord: addday
+  description: Advance the scene calendar by a positive number of days.
+  logic:
+    rid: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 1
+      type: {class: AddDayLogic, ns: DeveloperConsole.Commands, asm: Assembly-CSharp}
+      data:
+        maximumDays: 0

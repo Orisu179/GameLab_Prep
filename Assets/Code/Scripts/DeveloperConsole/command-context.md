@@ -29,7 +29,7 @@ TMP input → DeveloperConsoleBehaviour → DeveloperConsole → command asset
 
 [DeveloperConsoleBehaviour](DeveloperConsoleBehaviour.cs) survives scene loads. It caches the parser and command assets, and obtains the context again for each submission. Avoid storing scene references on ScriptableObject assets.
 
-[SceneCommandContext](SceneCommandContext.cs) registers on enable and unregisters on disable. In the example it lives on the **DayManager** root, separate from the persistent console. The **Day Manager** field points to the calendar component on that same object. **Targets** maps `lab.ball-a` to **Sphere** and `lab.ball-b` to **Sphere (1)**.
+[SceneCommandContext](SceneCommandContext.cs) registers on enable and unregisters on disable. In the example it lives on the **Scene** root, separate from the persistent console. The **Day Manager** field points to the calendar component on the **DayManager** object. **Targets** maps `lab.ball-a` to **Sphere** and `lab.ball-b` to **Sphere (1)**.
 
 - Only the active scene supplies bindings, including when multiple scenes are loaded additively. Give each scene at most one enabled provider. Two providers in the active scene block dispatch with a warning.
 - With no provider, `Days` and `Targets` are null. Commands that need neither, such as `/log` and the global form `/gravity -5`, still work. A missing or disabled calendar leaves the target list usable.
@@ -37,7 +37,7 @@ TMP input → DeveloperConsoleBehaviour → DeveloperConsole → command asset
 
 ## Adding a manager operation
 
-[AddDayCommand](Commands/AddDayCommand.cs) parses one positive integer, checks that a clock is available, and calls `context.Days.TryAdvance(count, out reason)`. [DayManager](../Gameplay/DayManager.cs) implements `IDayClock` independently of the console. It rejects nonpositive amounts and integer overflow before updating the counter.
+[AddDayLogic](Commands/AddDayLogic.cs) receives a parsed integer, checks the configured limit, checks that a clock is available, and calls `context.Days.TryAdvance(count, out reason)`. [DayManager](../Gameplay/DayManager.cs) implements `IDayClock` independently of the console. It rejects nonpositive amounts and integer overflow before updating the counter.
 
 This sample only counts days. If crops, stock, or timed events depend on each day, process those transitions in the gameplay system. The player UI and developer commands can then use the same rules. If a transition requires resumed time, report the request separately from completion. The open console pauses scaled time.
 
@@ -45,19 +45,12 @@ For another system, define a small gameplay interface for the operations command
 
 ## Adding another object or capability
 
-To control another object, add a unique entry in **DayManager → Scene Command Context → Targets** and drag in the GameObject. You can rename it without changing its command ID.
+To control another object, add a unique entry in **Scene → Scene Command Context → Targets** and drag in the GameObject. You can rename it without changing its command ID.
 
-[GravityCommand](Commands/GravityCommand.cs) handles the single-number form directly. For a targeted command, validate the arguments first, then resolve the target and check its capabilities before mutating it.
+[GravityLogic](Commands/GravityLogic.cs) declares a single-number form and two targeted forms. The [builder](CommandBuilder.cs) resolves the named target and its component only after identifying a single matching argument pattern. A handler can accept either the component and value or the ID, component, and value.
 
 ```csharp
-if (context.Targets == null)
-    return CommandResult.Fail("No console targets are configured in this scene.");
-
-if (!context.Targets.TryFind(args[0], out var target, out string reason))
-    return CommandResult.Fail(reason);
-
-if (!target.TryGetComponent<Rigidbody>(out var body))
-    return CommandResult.Fail($"Target '{args[0]}' has no Rigidbody.");
+builder.TargetValue<Rigidbody, float>("Y", SetLocalGravity);
 ```
 
 IDs are case-sensitive and should contain no spaces. Unknown, duplicate, missing, and inactive targets produce warnings. The command looks for the component on the registered GameObject itself. If the collider is on a child, register the Rigidbody owner.

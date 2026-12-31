@@ -2,6 +2,8 @@
 
 Use `/log` to check whether the game received your input or to mark a moment in a play session. It prints one message in **Window → General → Console** without changing game state.
 
+[LogCommand.asset](../../../../GameData/Utilities/ConsoleCommands/LogCommand.asset) uses [LogLogic](LogLogic.cs). It has no extra logic settings.
+
 ## Examples
 
 | Type in the game | Unity Console output | Meaning |
@@ -18,4 +20,4 @@ Use `/log` to check whether the game received your input or to mark a moment in 
 
 Try `/log hey` in Play Mode and press **Enter**. In the Unity Console, enable ordinary log messages and clear any search filter. If **Collapse** is on, repeated messages can share a row. The in-game field clears after submission.
 
-[Developer console](../README.md) · [LogCommand.cs](LogCommand.cs)
+[Developer console](../README.md) · [LogLogic.cs](LogLogic.cs)

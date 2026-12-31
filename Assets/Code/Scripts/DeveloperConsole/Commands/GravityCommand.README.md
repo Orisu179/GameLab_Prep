@@ -4,6 +4,8 @@ Use **`/gravity 9`** to set global gravity. Use **`/gravity lab.ball-a 9`** to s
 
 Numbers are Y acceleration in m/s². Positive values pull upward, negative values pull downward, and zero cancels vertical gravity. Use a decimal point for fractions. Numeric commands preserve the global X and Z components.
 
+[GravityCommand.asset](../../../../GameData/Utilities/ConsoleCommands/GravityCommand.asset) uses [GravityLogic](GravityLogic.cs) for all three input forms. Target IDs are configured on the scene provider.
+
 ## Global gravity
 
 | Input | Effect |
@@ -53,8 +55,8 @@ To restore both spheres after experimenting, run these commands. They restore gr
 ## If a command fails
 
 - **Usage warning** — `/gravity off` needs a target ID. Use `/gravity 0` for zero global Y. For numeric values, `-2.5` works. `-2,5`, `NaN`, and `Infinity` are rejected.
-- **Unknown, duplicate, missing, or inactive target** — Check **DayManager → Scene Command Context → Targets**. IDs are case-sensitive. Each must identify one active GameObject. The global form works without a target list.
+- **Unknown, duplicate, missing, or inactive target** — Check **Scene → Scene Command Context → Targets**. IDs are case-sensitive. Each must identify one active GameObject. The global form works without a target list.
 - **Missing Rigidbody** — Register the GameObject that directly owns a 3D Rigidbody. A child collider or Rigidbody2D alone is insufficient.
 - **Kinematic body** — Numeric overrides require a dynamic Rigidbody. Changing a gravity flag cannot make a kinematic body respond to forces.
 
-[Developer console](../README.md) · [GravityCommand.cs](GravityCommand.cs) · [RigidbodyGravityOverride.cs](../../Gameplay/RigidbodyGravityOverride.cs)
+[Developer console](../README.md) · [GravityLogic.cs](GravityLogic.cs) · [RigidbodyGravityOverride.cs](../../Gameplay/RigidbodyGravityOverride.cs)

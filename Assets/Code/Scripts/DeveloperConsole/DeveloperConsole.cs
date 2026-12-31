@@ -1,19 +1,20 @@
 using System;
 using System.Collections.Generic;
-using DeveloperConsole.Commands;
 
 namespace DeveloperConsole
 {
-    public class DeveloperConsole
+    public sealed class DeveloperConsole
     {
         private readonly string prefix;
-        private readonly IEnumerable<IConsoleCommand> commands;
+        private readonly CommandRegistry registry;
 
-        public DeveloperConsole(string prefix, IEnumerable<IConsoleCommand> commands)
+        public DeveloperConsole(string prefix, IEnumerable<CommandDefinition> commands)
         {
             this.prefix = prefix;
-            this.commands = commands;
+            registry = new CommandRegistry(commands);
         }
+
+        public IReadOnlyList<string> ConfigurationErrors => registry.Errors;
 
         public CommandResult ProcessCommand(string inputValue, CommandContext context)
         {
@@ -28,22 +29,6 @@ namespace DeveloperConsole
         }
 
         public CommandResult ProcessCommand(string commandWord, string[] args, CommandContext context)
-        {
-            IConsoleCommand match = null;
-            foreach (var command in commands)
-            {
-                if (command == null || !commandWord.Equals(command.CommandWord, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                if (match != null)
-                    return CommandResult.Fail($"Duplicate command word '{commandWord}'.");
-
-                match = command;
-            }
-
-            return match == null
-                ? CommandResult.Fail($"Unknown command '{commandWord}'.")
-                : match.Process(args, context);
-        }
+            => registry.Execute(prefix, commandWord, args, context);
     }
 }

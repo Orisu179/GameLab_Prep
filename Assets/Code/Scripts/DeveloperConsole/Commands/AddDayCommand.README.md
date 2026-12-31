@@ -2,6 +2,10 @@
 
 Use `/addday <count>` to **add** a positive whole number of days. The number is the amount to advance. For example, entering `/addday 5` on Day 3 takes you to Day 8.
 
+## Logic settings
+
+[AddDayCommand.asset](../../../../GameData/Utilities/ConsoleCommands/AddDayCommand.asset) uses [AddDayLogic](AddDayLogic.cs). **Maximum Days** is a limit per invocation. The migrated asset uses `0` to preserve the original behavior. Newly assigned day logic defaults to 30. With a limit of 3, `/addday 4` is rejected even if the calendar can advance that far.
+
 ## Try a sequence
 
 Start [Acacie-Debug](../../../../Scenes/Acacie-Debug.unity) in Play Mode. Select **DayManager** in the Hierarchy and watch **Current Day** in the Inspector. The scene starts on Day 1. Run these commands in order.
@@ -26,4 +30,4 @@ Rejected commands print a warning and leave **Current Day** unchanged.
 | `/addday 2147483647` on Day 1 | The resulting day would exceed 2,147,483,647. |
 | `/addday 1` reports no active day manager | Check that the active scene has an enabled **Scene Command Context** with an enabled **Day Manager** assigned. |
 
-[Developer console](../README.md) · [AddDayCommand.cs](AddDayCommand.cs) · [DayManager.cs](../../Gameplay/DayManager.cs)
+[Developer console](../README.md) · [AddDayLogic.cs](AddDayLogic.cs) · [DayManager.cs](../../Gameplay/DayManager.cs)

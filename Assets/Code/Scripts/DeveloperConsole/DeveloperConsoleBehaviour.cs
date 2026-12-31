@@ -1,4 +1,5 @@
-using DeveloperConsole.Commands;
+using System;
+using System.Collections.Generic;
 using TMPro;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
@@ -9,7 +10,8 @@ namespace DeveloperConsole
     public partial class DeveloperConsoleBehaviour : MonoBehaviour
     {
         [SerializeField] private string prefix = string.Empty;
-        [SerializeField] private ConsoleCommand[] commands = new ConsoleCommand[0];
+        [SerializeField] private CommandDefinition[] commands = Array.Empty<CommandDefinition>();
+        public IReadOnlyList<CommandDefinition> Commands => commands;
 
         [Header("UI")]
         [SerializeField] private GameObject uiCanvas = null;
@@ -29,6 +31,8 @@ namespace DeveloperConsole
             }
 
             instance = this;
+            foreach (string error in Console.ConfigurationErrors)
+                Debug.LogWarning(error, this);
             DontDestroyOnLoad(gameObject);
         }
 

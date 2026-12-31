@@ -9,7 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6ee57739e17564f4cbaf28c4d096c99b, type: 3}
+  m_Script: {fileID: 11500000, guid: a3027702894cb4b4aba1bdb14c023762, type: 3}
   m_Name: LogCommand
-  m_EditorClassIdentifier: Assembly-CSharp::DeveloperConsole.Commands.LogCommand
+  m_EditorClassIdentifier: Assembly-CSharp::DeveloperConsole.CommandDefinition
   commandWord: log
+  description: Print a message in the Unity Console.
+  logic:
+    rid: 1
+  references:
+    version: 2
+    RefIds:
+    - rid: 1
+      type: {class: LogLogic, ns: DeveloperConsole.Commands, asm: Assembly-CSharp}
+      data: {}
